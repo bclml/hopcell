@@ -94,6 +94,13 @@ static void lora_modem() {
   auto feed = [&](const Bytes& b) { for (uint8_t c : b) m.read(&c, 1); };
   feed(LoraModem::frame(6, wrong));
   CHECK(!m.working() && out.size() == 3);
+  Bytes wide{0x8B};
+  le32(wide, s.khz * 1000);
+  le32(wide, 125000);  // same frequency, spreading and coding, wrong bandwidth
+  wide.push_back(s.spreading);
+  wide.push_back(s.coding);
+  feed(LoraModem::frame(6, wide));
+  CHECK(!m.working() && out.size() == 3);
   feed(LoraModem::frame(6, radio));
   CHECK(m.working() && out.size() == 4 && out[3] == hex("c00001dbdcdbdddc09c0"));
   m.send({5});

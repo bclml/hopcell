@@ -274,7 +274,7 @@ void LoraModem::take(const Bytes& f) {
     // The modem keeps the frequency as a decimal number, so it can come back a few Hz off.
     const uint32_t hz = uint32_t(got[0]) | uint32_t(got[1]) << 8 | uint32_t(got[2]) << 16 | uint32_t(got[3]) << 24;
     const uint32_t off = hz > settings_.khz * 1000 ? hz - settings_.khz * 1000 : settings_.khz * 1000 - hz;
-    answered_ = off <= 200 && std::equal(got.begin() + 8, got.end(), want.begin() + 8);
+    answered_ = off <= 200 && std::equal(got.begin() + 4, got.end(), want.begin() + 4);
     checked_ = answered_;
     if (answered_) answer_at_ = seconds_;
     else check_at_ = 0;
