@@ -631,6 +631,7 @@ void RadioNode::on_inside(const Bytes& plain) {
       if (!packet.empty() && on_home) on_home(number, packet);
       return;
     }
+    case Inside::neighbour: on_neighbours(r); return;
     case Inside::speed: speed_.receive(tower_, r.rest()); return;
     default: return;
   }

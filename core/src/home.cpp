@@ -34,13 +34,18 @@ bool HomeFrames::add(const Bytes& bytes, const std::function<void(HomeStep, cons
 
 // --- The home radio ---
 
-Household::Household(Storage& s, RadioNode& node, Handset& own, Print print) : storage_(s), node_(node), own_(own), print_(std::move(print)) {
+Household::Household(Storage& s, RadioNode& node, Handset& own, Print print) : neighbours(s, node, print), storage_(s), node_(node), own_(own), print_(std::move(print)) {
   node_.on_home = [this](uint8_t number, const Bytes& packet) {
     if (number < max_people && people_[number].known) give(number, HomeStep::packet, packet);
+  };
+  neighbours.to_box = [this](const Bytes& b) { for (size_t i = 0; i < max_people; i++) if (people_[i].box) give(i, HomeStep::carry, b); };
+  neighbours.on_off = [this] {
+    for (size_t i = 0; i < max_people; i++) if (people_[i].box) { give(i, HomeStep::sorry, {uint8_t(neighbours.on() ? HomeSorry::wrong_code : HomeSorry::off)}); leave(i); }
   };
 }
 
 void Household::load() {
+  neighbours.load();
   const auto saved = storage_.get("wifi");
   if (!saved) return;
   Reader r(*saved);
@@ -52,6 +57,7 @@ void Household::load() {
 }
 
 bool Household::command(const std::string& word, std::string rest) {
+  if (word == "neighbours") { neighbours.command(rest); return true; }
   if (word != "wifi") return false;
   Wifi w = wifi_;
   const std::string what = first_word(rest);
@@ -97,10 +103,16 @@ void Household::opened(size_t i) {
   people_[i].since = people_[i].heard = seconds_;
 }
 
-void Household::closed(size_t i) { if (i < max_people) people_[i] = {}; }
+void Household::closed(size_t i) { if (i < max_people) box_left(i); }
+
+void Household::box_left(size_t i) {
+  const bool box = people_[i].box;
+  people_[i] = {};
+  if (box) neighbours.box_here(false);
+}
 
 void Household::leave(size_t i) {
-  people_[i] = {};
+  box_left(i);
   if (hang_up) hang_up(i);
 }
 
@@ -112,6 +124,11 @@ void Household::received(size_t i, const Bytes& bytes) {
 void Household::on_frame(size_t i, HomeStep step, const Bytes& body) {
   Person& p = people_[i];
   p.heard = seconds_;
+  if (step == HomeStep::box && !p.known) return on_box(i, body);
+  if (p.box) {
+    if (step == HomeStep::carry && !many(p)) neighbours.from_box(body);
+    return;
+  }
   if (step == HomeStep::hello) {
     Reader r(body);
     const uint8_t version = r.u8();
@@ -128,8 +145,7 @@ void Household::on_frame(size_t i, HomeStep step, const Bytes& body) {
   }
   if (!p.known) return leave(i);
   if (step == HomeStep::packet) {
-    if (p.second != seconds_) { p.second = seconds_; p.packets = 0; }
-    if (++p.packets <= packets_per_second) node_.send_home(uint8_t(i), body);
+    if (!many(p)) node_.send_home(uint8_t(i), body);
   } else if (step == HomeStep::lora) {
     if (seconds_ - p.minute >= 60) { p.minute = seconds_; p.loras = 0; }
     if (body.empty() || body.size() > 255 || ++p.loras > lora_per_minute || !lora_send || !lora_send(body)) return;
@@ -137,6 +153,33 @@ void Household::on_frame(size_t i, HomeStep step, const Bytes& body) {
     share_lora(body, 0, 0, i);
     own_.heard_lora(body, 0, 0);
   }
+}
+
+bool Household::many(Person& p) {
+  if (p.second != seconds_) { p.second = seconds_; p.packets = 0; }
+  return ++p.packets > packets_per_second;
+}
+
+// A box has to show that its owner gave it the code: everybody on the WiFi can connect to this radio.
+void Household::on_box(size_t i, const Bytes& body) {
+  Person& p = people_[i];
+  if (body.empty() || body[0] < 1) return leave(i);
+  if (p.box) return;  // still there
+  if (!neighbours.on()) { give(i, HomeStep::sorry, {uint8_t(HomeSorry::off)}); return leave(i); }
+  if (!p.asked) {
+    p.asked = true;
+    random_bytes(p.challenge.data(), p.challenge.size());
+    Writer w;
+    w.u8(home_version);
+    w.arr(p.challenge);
+    return give(i, HomeStep::box, w.out);
+  }
+  if (!neighbours.good(p.challenge, Bytes(body.begin() + 1, body.end()))) { give(i, HomeStep::sorry, {uint8_t(HomeSorry::wrong_code)}); return leave(i); }
+  // One box for each radio. The last one counts: it may be the same one, back after its connection broke off.
+  for (size_t o = 0; o < max_people; o++) if (o != i && people_[o].box) leave(o);
+  p.box = true;
+  neighbours.box_here(true);
+  give(i, HomeStep::neighbours, neighbours.list());
 }
 
 void Household::share_lora(const Bytes& packet, int snr, int dbm, size_t except) {
@@ -161,7 +204,13 @@ void Household::tick(uint32_t seconds) {
   seconds_ = seconds;
   for (size_t i = 0; i < max_people; i++) {
     const Person& p = people_[i];
-    if (p.open && (p.known ? seconds_ - p.heard > silent_timeout : seconds_ - p.since > hello_timeout)) leave(i);
+    if (p.open && (p.known || p.box ? seconds_ - p.heard > silent_timeout : seconds_ - p.since > hello_timeout)) leave(i);
+  }
+  neighbours.tick(seconds_);
+  if (const Bytes list = neighbours.list(); list != listed_ || seconds_ - listed_at_ >= say_every) {
+    listed_ = list;
+    listed_at_ = seconds_;
+    for (size_t i = 0; i < max_people; i++) if (people_[i].box) give(i, HomeStep::neighbours, list);
   }
   // At once when something changed, such as a lost tower. The signal alone can wait.
   Bytes now = state(), same = now;

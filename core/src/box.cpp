@@ -487,7 +487,7 @@ bool Box::open_to_all(const std::string& line) {
                         "join", "text", "public", "group", "emergency", "packets", "packet"})
     if (word == w) return true;
   // These only look when nothing follows them.
-  for (const char* w : {"device", "devices", "lora", "channel", "uplink", "updates", "message", "messages", "talk", "net", "near", "follow", "alone", "place", "board", "map", "log", "speed", "quiet", "history", "relay", "own"})
+  for (const char* w : {"device", "devices", "lora", "channel", "uplink", "updates", "message", "messages", "talk", "net", "near", "follow", "alone", "place", "board", "map", "log", "speed", "quiet", "history", "relay", "own", "neighbours"})
     if (word == w && rest.empty()) return true;
   // Sending a ready-made message is using the radio, not changing it.
   return word == "message" && rest.size() > 5 && rest.compare(rest.size() - 5, 5, " send") == 0;

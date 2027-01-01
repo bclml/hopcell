@@ -35,6 +35,7 @@ import 'package:hopcell/map_things.dart';
 import 'package:hopcell/map_tools.dart';
 import 'package:hopcell/tower_backup.dart';
 import 'package:hopcell/message_tools.dart';
+import 'package:hopcell/neighbours.dart';
 import 'package:hopcell/networks.dart';
 import 'package:hopcell/recovery.dart';
 import 'package:hopcell/notices.dart';
@@ -234,6 +235,16 @@ class PretendRadio extends Pipe {
     return line.startsWith('wifi ') ? ['Saved.'] : const [];
   }
 
+  /// Its neighbours, as core/src/neighbour.cpp answers.
+  bool neighbourOn = false, neighbourBox = false;
+  final neighbours = <String, (int, String)>{};
+  List<String> neighbour(String line) {
+    if (line == 'neighbours show') return ['neighbours|${neighbourOn ? 1 : 0}|${neighbourBox ? 1 : 0}|${neighbourOn ? '7K2M-4QXD-9F3H-T6WB' : ''}', for (final n in neighbours.entries) 'neighbour|${n.key}|${n.value.$1}|${n.value.$2}'];
+    if (line == 'neighbours on' || line == 'neighbours off') neighbourOn = line == 'neighbours on';
+    if (line.startsWith('neighbours remove ')) neighbours.remove(line.substring(18));
+    return line.startsWith('neighbours ') ? ['Saved.'] : const [];
+  }
+
   List<String> role(String line) {
     if (line == 'restart') roles.add(line);
     if (!line.startsWith('role ')) return const [];
@@ -338,7 +349,7 @@ class PretendRadio extends Pipe {
             text(0xD1, '1 waiting');
           }
           if (line.startsWith('emergency')) text(0xD1, helps ? 'Calling for help. 2 admins. This does not call 911.' : 'You need a network key first.');
-          for (final l in [...barn.connected(line), ...net.command(line), ...role(line), ...wifi(line)]) {
+          for (final l in [...barn.connected(line), ...net.command(line), ...role(line), ...wifi(line), ...neighbour(line)]) {
             text(0xD1, l);
           }
           if (line == 'join') text(0xD1, 'Asking the nearest tower now. Your code is K7QF-2M9X');
@@ -698,6 +709,43 @@ void main() {
       await wait();
       expect(radio.wifiOn, isFalse);
       expect(radio.wifiName, 'Pine Road '); // kept for the next time
+    }));
+    testWidgets('neighbours', (t) => open(t, const NeighboursScreen(), 'neighbours', ready: () {
+      radio
+        ..version = neighbourFirmware
+        ..neighbourOn = false
+        ..neighbourBox = false
+        ..neighbours.clear();
+      radio.status(tower: false);
+    }, then: () async {
+      Future<void> wait() async {
+        for (var i = 0; i < 6; i++) {
+          await t.pump(const Duration(seconds: 1));
+        }
+      }
+
+      await wait();
+      await t.tap(find.text('Turn on'));
+      await wait();
+      expect(radio.neighbourOn, isTrue);
+      expect(find.text('7K2M-4QXD-9F3H-T6WB'), findsOneWidget);
+      // Whoever has the code can use the radio, so it is in no list and no report.
+      expect([...link.lines, ...link.events].join(), isNot(contains('7K2M')));
+      radio
+        ..neighbourBox = true
+        ..neighbours['aa'] = (1, 'Robin | Jo')
+        ..neighbours['bb'] = (2, 'Sam Field');
+      await wait();
+      expect(find.text('Your box is connected'), findsOneWidget);
+      expect(find.text('7K2M-4QXD-9F3H-T6WB'), findsNothing);
+      expect(find.text('Robin | Jo'), findsOneWidget);
+      expect(find.text('Connected'), findsOneWidget);
+      expect(find.textContaining('Its owner can turn it on'), findsOneWidget);
+      await t.tap(find.byTooltip('Remove Sam Field'));
+      await wait();
+      await t.tap(find.text('Remove'));
+      await wait();
+      expect(radio.neighbours.keys, ['aa']);
     }));
     testWidgets('older firmware is told about', (t) => open(t, const HomeRadioScreen(), 'home-radio-old', ready: () => radio.status(tower: false), then: () async => expect(find.textContaining('needs firmware'), findsOneWidget)));
     testWidgets('settings of somebody who shares one', (t) => open(t, shell(4), 'home-settings', ready: () => mesh.last = const LastRadio('home', '192.168.1.7:5001', 'Jordan'), then: () async {
@@ -4017,7 +4065,7 @@ void main() {
     });
 
     const robin = '0101010101010101010101010101010101010101010101010101010101010101', sam = '0202020202020202020202020202020202020202020202020202020202020202';
-    const saved = ['own name Barn hill', 'relay 1 use relay', 'relay 1 name Yard light', 'relay 1 mode switch', 'relay 1 closed closed', 'relay 1 allow $robin Robin', 'device relay1 4', 'device relay2 5', 'pin 482913', 'low 30', 'lora 910525 62500 7 5 20', 'channel 44', 'uplink off', 'place 51.020000 -104.030000', 'map on', 'updates off', 'follow on', 'alone off'];
+    const saved = ['own name Barn hill', 'relay 1 use relay', 'relay 1 name Yard light', 'relay 1 mode switch', 'relay 1 closed closed', 'relay 1 allow $robin Robin', 'device relay1 4', 'device relay2 5', 'pin 482913', 'low 30', 'lora 910525 62500 7 5 20', 'channel 44', 'uplink off', 'place 51.020000 -104.030000', 'map on', 'updates off', 'follow on', 'alone off', 'neighbours on'];
     test('a tower backup: what it may hold, and what it changes', () async {
       final b = TowerBackup('32' * 32, 'Barn hill', now, saved), file = await b.lock('correct horse 7');
       for (final secret in ['482913', robin, 'Barn', '51.02', 'horse']) {

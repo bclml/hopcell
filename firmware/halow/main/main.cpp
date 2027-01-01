@@ -253,6 +253,7 @@ extern "C" void app_main() {
     // Waiting messages may use most of the extra memory, or a little of the ordinary kind.
     const size_t extra = heap_caps_get_total_size(MALLOC_CAP_SPIRAM);
     tower->set_memory(extra ? extra / 2 : 40000);
+    tower->set_width(canada::channel(channel)->width_mhz);
     if (!extra) tower->limit_map(500);  // 8 kB instead of 48
     if (has_uplink) tower->link_to(Peer("U") + Peer(6, '\xff'));
   } else {
@@ -640,6 +641,7 @@ extern "C" void app_main() {
       } else if (const int voted = tower->voted_channel(); voted && voted != channel) {
         print("Moving to channel " + std::to_string(voted) + ", as the joined networks voted.");
         channel = uint8_t(voted);
+        tower->set_width(canada::channel(channel)->width_mhz);
         flash.put("channel", {channel});
         scout->moved(channel);
         halow.tower_channel = channel;

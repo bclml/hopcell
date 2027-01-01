@@ -25,7 +25,7 @@ class TowerBackup {
       r'relay [1-3] (use (off|relay|sensor)|name( .{1,24})?|mode (switch|(pulse|timed) \d{1,5})|level (high|low)|(closed|opened) .{1,60}|gap \d{1,4}|tell (on|off)|allow [0-9a-f]{64}( .{1,24})?)',
       r'device [a-z0-9-]{1,20}( \d{1,7}){1,12}',
       r'pin \d{6}', r'low (off|\d\d)', r'lora( \d{1,7}){5}', r'channel \d\d', r'uplink (off|[0-9a-f]{12})',
-      r'place (off|-?\d{1,2}\.\d{6} -?\d{1,3}\.\d{6})', r'(map|updates|follow|alone) (on|off)',
+      r'place (off|-?\d{1,2}\.\d{6} -?\d{1,3}\.\d{6})', r'(map|updates|follow|alone|neighbours) (on|off)',
     ])
       RegExp('^$s\$'),
   ];

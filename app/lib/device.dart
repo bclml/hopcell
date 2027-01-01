@@ -140,6 +140,7 @@ class DeviceScreen extends StatelessWidget {
                           if (you) await _run(context, 'alone $v');
                         }),
                         row('Signal map', 'What everyone recorded. Off: it is removed from this tower', () => _pick(context, 'Signal map', onOffWords, (v) => 'map $v')),
+                        row('Neighbours\' boxes', 'Calls, backups and libraries between homes. Messages go first', () => _pick(context, 'Carry them on this tower', onOffWords, (v) => 'neighbours $v')),
                         row('Place on the map', 'So that others see it and can ask to join', () => _place(context)),
                         row('Battery level', 'If nothing measures it. A low battery switches HaLow off', () => _type(context, 'Battery level (%)', '0 to 100', (v) => _between(v, 0, 100), (v) => 'battery $v')),
                       ] else ...[

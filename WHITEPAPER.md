@@ -32,6 +32,7 @@ The further a message travels, the slower the link and the fewer the options.
 | Emergency text | Yes | Yes | Yes | If a responder is close enough |
 | Emergency voice message | Yes | Yes | No | No |
 | Live voice for admins in an emergency | Yes | Yes, best within 3 tower links | No | No |
+| Calls, backups and libraries between neighbours’ own boxes, where the towers’ owners allow it | Yes | Yes, up to 4 towers | No | No |
 | Messages held while you are offline | Yes | Yes | If your tower hears them | No |
 
 **There are two kinds of tower.** A **HaLow tower** has HaLow and LoRa, and carries text, voice and data. A **LoRa tower** is an ordinary MeshCore repeater, and carries text only. With no tower of either kind in range, two LoRa radios can still text each other directly if they are close enough.

@@ -11,6 +11,7 @@
 // On the WiFi, everything goes in frames: 2 bytes for the length, high byte first, then a HomeStep and what is in it.
 #pragma once
 #include "hopcell/handset.h"
+#include "hopcell/neighbour.h"
 
 namespace hopcell {
 
@@ -21,8 +22,13 @@ enum class HomeStep : uint8_t {
   packet = 3,  // both ways: a packet for or from the tower, locked
   lora = 4,    // phone to radio: a MeshCore packet to send. Radio to phone: snr, rssi, a packet that was heard
   sorry = 5,   // radio to phone, before it hangs up: a HomeSorry
+  // For a box that uses the neighbour link (neighbour.h), in place of hello, state and packet.
+  box = 6,         // box to radio: version. The answer: version, 16 bytes that are new each time. Then box to radio:
+                   // version, Neighbours::proof. After that, version again as the answer to every list
+  neighbours = 7,  // radio to box: Neighbours::list
+  carry = 8,       // both ways: the neighbour 16, NeighbourStep (call or rest), a packet
 };
-enum class HomeSorry : uint8_t { full = 1, off = 2 };
+enum class HomeSorry : uint8_t { full = 1, off = 2, wrong_code = 3 };
 
 // Puts frames back together. False if what comes in can't be right: hang up.
 class HomeFrames {
@@ -67,11 +73,15 @@ class Household {
   std::function<int()> rssi;                    // of the tower
   size_t people() const;
   const std::string& radio_name() const { return node_.name(); }
+  Neighbours neighbours;
 
  private:
-  struct Person { bool open = false, known = false; PublicKey key{}; HomeFrames frames; uint32_t since = 0, heard = 0, second = 0, minute = 0; int packets = 0, loras = 0; };
+  struct Person { bool open = false, known = false, asked = false, box = false; Arr<16> challenge{}; PublicKey key{}; HomeFrames frames; uint32_t since = 0, heard = 0, second = 0, minute = 0; int packets = 0, loras = 0; };
   void on_frame(size_t number, HomeStep step, const Bytes& body);
   void leave(size_t number);
+  void on_box(size_t number, const Bytes& body);
+  void box_left(size_t number);
+  bool many(Person& p);
   void give(size_t number, HomeStep step, const Bytes& body) { if (send) send(number, HomeFrames::wrap(step, body)); }
   Bytes state() const;
   void share_lora(const Bytes& packet, int snr, int dbm, size_t except);
@@ -82,7 +92,8 @@ class Household {
   Print print_;
   Wifi wifi_;
   std::array<Person, max_people> people_;
-  Bytes said_;
+  Bytes said_, listed_;
+  uint32_t listed_at_ = 0;
   uint32_t seconds_ = 0, said_at_ = 0;
 };
 

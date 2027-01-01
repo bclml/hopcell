@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'home.dart';
 import 'link.dart';
 import 'look.dart';
+import 'neighbours.dart';
 import 'settings.dart';
 
 final _link = HopCellLink.instance;
@@ -127,6 +128,18 @@ class _HomeRadioScreenState extends State<HomeRadioScreen> {
                     about: !_on || !_read ? 'Your radio stays off your home network.' : _address.isEmpty ? 'If this stays, check the name and password. It needs 2.4 GHz Wi-Fi.' : _people == 1 ? '1 person connected now' : '$_people people connected now',
                   ),
                 ]),
+                if (_on && _link.status!.version >= neighbourFirmware) ...[
+                  const SizedBox(height: 14),
+                  Panel(children: [
+                    PanelRow(
+                      leading: Icon(Icons.other_houses_outlined, color: l.ink),
+                      title: 'Neighbours',
+                      about: 'Calls and backups between your boxes',
+                      trailing: Icon(Icons.chevron_right, color: l.soft),
+                      onTap: () => goTo(context, const NeighboursScreen()),
+                    ),
+                  ]),
+                ],
                 const SizedBox(height: 16),
                 words('On the other phones: install HopCell, and on the first screen press Home Wi-Fi. Each person picks a name and asks for a key, and an admin says yes to each one. The admin sees that they come through your radio. Up to 8 people at a time.\n\nOnly devices on your own Wi-Fi can use it, and it never uses the internet. You can\'t read what the others write. If a person is banned, the others stay. If your radio is banned, everyone behind it is cut off.'),
               ],

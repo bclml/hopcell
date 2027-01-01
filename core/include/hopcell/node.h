@@ -53,7 +53,11 @@ enum class Inside : uint8_t {
   pact = 21,     // joined networks and votes, see pact.h
   map = 22,      // the signal map, see signal_map.h and MapStep
   home = 23,     // a packet from or for somebody who shares a home radio, see home.h
+  neighbour = 24,  // between the boxes of two neighbours, see neighbour.h
 };
+// The second byte of an Inside::neighbour. hello: 1 if a box is there, 0 if it left. sorry: from a tower that doesn't
+// pass it on, a Neighbours::State. call and rest: a packet that the boxes locked, where a call goes first.
+enum class NeighbourStep : uint8_t { hello = 1, call = 2, rest = 3, sorry = 4 };
 // The first byte of an Inside::map. A radio only sends give and ask. Towers use all but taken.
 enum class MapStep : uint8_t {
   give = 1,      // number (0: no answer wanted), squares
@@ -96,6 +100,9 @@ class Node {
   virtual bool send_box(const Id& to, const Bytes& body) = 0;  // false if there is nobody to pass it on
   static constexpr size_t max_box = 1250;
   static constexpr uint8_t box_relays = 5;
+  // The neighbour link, see neighbour.h. With what goes around it, one still fits in a HaLow packet.
+  static constexpr size_t max_neighbour = 1336;
+  static constexpr uint8_t neighbour_relays = 3;  // towers after the first one. Each takes the same time on the air again
 
   // True only after a person has confirmed the certification number on the radio's label.
   bool may_transmit() const { return label_ok_; }
@@ -207,6 +214,8 @@ class TowerNode : public Node {
   static constexpr int receipts_per_minute = 60;
   static constexpr int live_per_minute = 900;
   static constexpr int boxes_per_minute = 120;
+  static constexpr int hellos_per_minute = 60;       // on the neighbour link
+  static constexpr size_t max_call_each = 24000;     // bytes a second on the air for one person's side of a neighbour's call
   static constexpr int emergency_recordings = 3;     // for each person, until an admin answers
   static constexpr uint32_t live_limit = 60;         // seconds one admin may talk
   static constexpr uint32_t routes_every = 10;
@@ -280,6 +289,10 @@ class TowerNode : public Node {
   static constexpr int maps_per_minute = 240;     // for each radio. A first map comes in many small packets
   bool emergency_open() const { return emergency_until_ > now(); }
 
+  // The neighbour link. Off until this tower's owner turns it on.
+  bool carries_neighbours() const { return neighbours_; }
+  void set_width(int mhz);  // of the HaLow channel, for how much fits
+
   // MeshCore over LoRa. Packets pass through unchanged.
   std::function<void(const Bytes&)> on_mesh_out;
   void mesh_in(const Bytes& packet);
@@ -309,9 +322,9 @@ class TowerNode : public Node {
     uint8_t hops = 0;             // 0: not reachable through another tower
     uint32_t route_seen = 0;
     uint32_t seen = 0, minute = 0, checked = 0;
-    int texts = 0, pieces = 0, files = 0, receipts = 0, live = 0, emergencies = 0, boxes = 0, papers = 0, maps = 0;
+    int texts = 0, pieces = 0, files = 0, receipts = 0, live = 0, emergencies = 0, boxes = 0, papers = 0, maps = 0, hellos = 0;
     Id tag{};                     // their hardware ID here, once they have been on this tower
-    void new_minute(uint32_t s) { if (s - minute >= 60) { minute = s; texts = pieces = files = receipts = live = boxes = papers = maps = 0; } }
+    void new_minute(uint32_t s) { if (s - minute >= 60) { minute = s; texts = pieces = files = receipts = live = boxes = papers = maps = hellos = 0; } }
   };
   struct Waiting {
     MessageId id;
@@ -394,6 +407,15 @@ class TowerNode : public Node {
   uint16_t today() const { return uint16_t(now() / 86400); }
   void hold_mesh(const Bytes& packet);
   void send_held_mesh(Links::iterator to);
+
+  void on_neighbours(const Peer& from, Reader& r);
+  void neighbour_tick();
+  bool room_for_neighbour(const Id& sender, bool call, size_t bytes);
+  void switch_neighbours(bool on);
+  struct Spent { size_t calls = 0, rest = 0; };  // bytes on the air in this second
+  std::map<Id, Spent> spent_;
+  size_t spent_calls_ = 0, spent_rest_ = 0, sharing_ = 0, neighbour_room_ = 37500;
+  bool neighbours_ = false, messages_wait_ = false;
 
   struct Note { Arr<4> id{}; Id by{}; std::string name; Time at = 0, until = 0; std::string text; };
   std::vector<Note> board_;
@@ -540,6 +562,10 @@ class RadioNode : public Node {
   bool send_home(uint8_t number, const Bytes& packet);
   std::function<void(uint8_t number, const Bytes&)> on_home;
   bool send_box(const Id& to, const Bytes& body) override;
+  // The neighbour link, for a box at this radio's home. HaLow only. False if there is no tower.
+  bool send_neighbour(NeighbourStep step, const Id& to, const Bytes& body);
+  std::function<void(NeighbourStep step, const Id& from, const Bytes& body)> on_neighbour;
+  std::optional<Id> person(const std::string& who);  // by name or code. Says why if there isn't exactly one
   // The tower's bulletin board. False if there is no tower. An older tower never answers.
   bool read_board();
   bool post_note(const std::string& text, uint8_t days);
@@ -574,6 +600,7 @@ class RadioNode : public Node {
   void send_inside(const Bytes& plain);
   void on_inside(const Bytes& plain);
   bool on_message(const Envelope& e);
+  void on_neighbours(Reader& r);
   bool trusted(const Credential& c) const { return pact_.check(c, now()) == Result::ok; }
   void set_owner(const PublicKey& o);
   bool load_owner_key();

@@ -142,6 +142,7 @@ bool TowerNode::start() {
   start_clock_at(known);
   load_board();
   load_map();
+  if (const auto on = storage_.get("neighbours"); on && on->size() == 1) neighbours_ = (*on)[0] == 1;
   speed_.send = [this](const Peer& to, const Bytes& b) {
     const auto l = links_.find(to);
     if (l != links_.end()) send_inside(l, inside(Inside::speed, b));
@@ -382,6 +383,7 @@ void TowerNode::tick(uint32_t seconds) {
   }
   if (seconds_ % save_every == 0) save_held();
   map_tick();
+  neighbour_tick();
   deliver();
 }
 
@@ -928,6 +930,7 @@ void TowerNode::on_inside(const Peer& from, const Bytes& plain) {
     case Inside::home:
       if (!tower) on_home(from, r);
       return;
+    case Inside::neighbour: on_neighbours(from, r); return;
     case Inside::pact: on_pact(from, r); return;
     case Inside::speed:
       speed_.receive(from, r.rest());
@@ -1221,7 +1224,8 @@ std::vector<std::string> TowerNode::settings() const {
   char at[64] = "place off";
   if (lat_ || lon_) std::snprintf(at, sizeof(at), "place %.6f %.6f", lat_ / 1e6, lon_ / 1e6);
   return {at, std::string("map ") + (map_on_ ? "on" : "off"), std::string("updates ") + (updater_.chosen_automatic() ? "on" : "off"),
-          std::string("follow ") + (follows_ ? "on" : "off"), std::string("alone ") + (pact_.alone() ? "on" : "off")};
+          std::string("follow ") + (follows_ ? "on" : "off"), std::string("alone ") + (pact_.alone() ? "on" : "off"),
+          std::string("neighbours ") + (neighbours_ ? "on" : "off")};
 }
 
 bool TowerNode::run(const std::string& word, const std::string& given) {
@@ -1316,6 +1320,10 @@ bool TowerNode::run(const std::string& word, const std::string& given) {
     else if (rest == "clear") { map_.clear(); save_map(); }
     print_(map_on_ ? "This tower keeps the signal map: " + std::to_string(map_.size()) + " squares. Use: map off, or map clear. Linked towers give back what they still have."
                    : "This tower doesn't keep the signal map. Use: map on");
+  } else if (word == "neighbours") {
+    if (rest == "on" || rest == "off") switch_neighbours(rest == "on");
+    print_(neighbours_ ? "This tower carries calls, backups and libraries between neighbours' boxes. Everybody's messages go first. Use: neighbours off"
+                       : "This tower doesn't carry anything between neighbours' boxes. Use: neighbours on");
   } else if (word == "near") {
     for (const Near& n : near_) print_("near|" + to_hex(network_id(n.owner).data(), 16) + "|" + printable(n.name) + "|" + std::to_string(n.seen) + "|" + (pact_.knows(network_id(n.owner)) ? "1" : "0"));
     print_(std::to_string(near_.size()) + " other networks met");
