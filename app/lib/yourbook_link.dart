@@ -22,7 +22,7 @@ final _link = HopCellLink.instance;
 final _radio = _link.radio;
 
 /// The first firmware that has it.
-const neighbourFirmware = 2027010101;
+const neighbourFirmware = 2027010201;
 
 /// What the radio says about a neighbour: Neighbours::State.
 const neighbourWords = ['Waiting. They have to add you too, and their box has to be on', 'Connected', 'A tower between you doesn\'t carry this. Its owner can turn it on', 'The tower is saving power, or there is an emergency', 'Out of reach of your tower'];
