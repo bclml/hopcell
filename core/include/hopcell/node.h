@@ -528,6 +528,7 @@ class RadioNode : public Node {
   const std::string& name() const { return radio_.name; }
 
   const std::map<Id, Credential>& people() const { return people_; }
+  void look_for_people() { if (link_) ask_people(); }  // it does so only now and then
   bool here(const Id& person) const { return link_ && here_.count(person); }
   const std::vector<Group>& groups() const { return groups_; }
   bool add_group(const Group& g);

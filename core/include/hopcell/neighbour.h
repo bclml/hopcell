@@ -6,8 +6,9 @@
 // It is HaLow only: nothing here ever goes to LoRa. The packets are already locked by the boxes. No radio or tower can
 // read them, and none of them knows an internet address. They are named like everything else here: by who sends them.
 //
-// Three people have to agree: both neighbours add each other on their own radio, and the owner of each tower on the way
-// turns it on for that tower. All of it is off at first.
+// Three people have to agree: both neighbours, and the owner of each tower on the way, who turns it on for that tower. All
+// of it is off at first. Neighbours agree with a QR code: when two people with boxes become friends, each box asks its own
+// radio to add the other's. They can also do it by hand on the radio. Either way it takes both.
 #pragma once
 #include "hopcell/node.h"
 
@@ -26,12 +27,15 @@ class Neighbours {
   void command(std::string rest);  // what follows "neighbours"
   bool on() const { return on_; }
 
-  // The code that the owner types into the box once. The box proves that it has it, and never sends it.
+  // The code that the radio and the box both have. The box shows it as a QR code, and the phone with HopCell's app scans
+  // it and gives it to the radio. Or the radio makes one, and the owner types it into the box. The box proves that it has
+  // it, and never sends it.
   static Bytes proof(const std::string& code, const Arr<16>& challenge);
   bool good(const Arr<16>& challenge, const Bytes& proof) const;
 
   void box_here(bool yes);
-  Bytes list() const;                 // for the box: who the neighbours are
+  Bytes list() const;                 // for the box: who this radio is, and who the neighbours are
+  void from_friend(const Bytes& body);  // the box made a friend who has a radio (1), or lost one (0), and the radio 16
   void from_box(const Bytes& body);   // the neighbour 16, NeighbourStep, a packet
   std::function<void(const Bytes& body)> to_box;  // the same form
   std::function<void()> on_off;       // it was turned off, or has a new code: the box has to go
@@ -43,6 +47,9 @@ class Neighbours {
   void hello(Person& p, bool here);
   void bye();
   Person* find(const Id& id);
+  enum class Added : uint8_t { yes, already, unknown, full, not_saved };
+  Added add(const Id& id);
+  bool remove(const std::function<bool(const Person&)>& who);
   bool save(bool on, const std::string& code, const std::vector<Person>& people);
   static std::string new_code();
 

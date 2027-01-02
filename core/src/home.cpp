@@ -127,6 +127,7 @@ void Household::on_frame(size_t i, HomeStep step, const Bytes& body) {
   if (step == HomeStep::box && !p.known) return on_box(i, body);
   if (p.box) {
     if (step == HomeStep::carry && !many(p)) neighbours.from_box(body);
+    else if (step == HomeStep::friends && !many(p)) neighbours.from_friend(body);
     return;
   }
   if (step == HomeStep::hello) {

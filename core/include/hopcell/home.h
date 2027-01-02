@@ -27,6 +27,7 @@ enum class HomeStep : uint8_t {
                    // version, Neighbours::proof. After that, version again as the answer to every list
   neighbours = 7,  // radio to box: Neighbours::list
   carry = 8,       // both ways: the neighbour 16, NeighbourStep (call or rest), a packet
+  friends = 9,     // box to radio: 1 to add somebody, 0 to remove them, and their radio 16. See Neighbours::from_friend
 };
 enum class HomeSorry : uint8_t { full = 1, off = 2, wrong_code = 3 };
 

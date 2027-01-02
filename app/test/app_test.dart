@@ -725,10 +725,16 @@ void main() {
       }
 
       await wait();
-      await t.tap(find.text('Turn on'));
+      expect(find.text('Scan the picture'), findsOneWidget);
+      await t.tap(find.text('Get a code to type instead'));
       await wait();
       expect(radio.neighbourOn, isTrue);
-      expect(find.text('7K2M-4QXD-9F3H-T6WB'), findsOneWidget);
+      expect(find.textContaining('7K2M-4QXD-9F3H-T6WB'), findsOneWidget);
+      // What a box shows, and what it never does.
+      expect(boxCode('hopcell://box/7K2M4QXD9F3HT6WB'), '7K2M4QXD9F3HT6WB');
+      for (final x in ['7K2M4QXD9F3HT6WB', 'hopcell://box/7K2M', 'hopcell://box/7K2M4QXD9F3HT6WU', 'https://box/7K2M4QXD9F3HT6WB', 'hopcell://box/7K2M4QXD9F3HT6WB/x']) {
+        expect(boxCode(x), isNull);
+      }
       // Whoever has the code can use the radio, so it is in no list and no report.
       expect([...link.lines, ...link.events].join(), isNot(contains('7K2M')));
       radio
@@ -737,7 +743,7 @@ void main() {
         ..neighbours['bb'] = (2, 'Sam Field');
       await wait();
       expect(find.text('Your box is connected'), findsOneWidget);
-      expect(find.text('7K2M-4QXD-9F3H-T6WB'), findsNothing);
+      expect(find.textContaining('7K2M'), findsNothing);
       expect(find.text('Robin | Jo'), findsOneWidget);
       expect(find.text('Connected'), findsOneWidget);
       expect(find.textContaining('Its owner can turn it on'), findsOneWidget);

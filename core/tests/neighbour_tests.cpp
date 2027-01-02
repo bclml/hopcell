@@ -63,6 +63,7 @@ struct Home {
   int state(const std::string& who) const {
     Reader r(list);
     r.u8();
+    r.arr<16>();  // this radio
     while (r.ok() && !r.done()) {
       r.arr<16>();
       const int s = r.u8();
@@ -76,6 +77,12 @@ struct Home {
     b.push_back(uint8_t(step));
     b.insert(b.end(), packet.begin(), packet.end());
     give(HomeStep::carry, b);
+  }
+  void befriend(const std::string& who, bool yes = true) {
+    const Id id = permanent_id(t[who].key());
+    Bytes b{uint8_t(yes)};
+    b.insert(b.end(), id.begin(), id.end());
+    give(HomeStep::friends, b);
   }
   size_t bytes() const { size_t n = 0; for (const auto& g : got) n += g.size() - 17; return n; }
 };
@@ -201,6 +208,49 @@ static void the_code() {
   again.load();
   again.command("show");
   CHECK(again.on() && out.has("neighbour|") && out.has("|Ben"));
+}
+
+// Nothing is typed: a phone scans what the box shows, and friends' boxes do the rest.
+static void with_a_scan() {
+  Street s;
+  s.t.w.tower->command("neighbours on");
+  s.ana.ask("neighbours use 7k2m");
+  s.ana.ask("neighbours use 7K2M4QXD9F3HT6WU");  // no U
+  CHECK(!s.ana.house.neighbours.on());
+  s.ana.ask("neighbours use 7K2M-4QXD-9F3H-T6WB");
+  s.ben.ask("neighbours use 0123456789ABCDEF");
+  CHECK(s.ana.house.neighbours.on() && s.ana.code() == "7K2M4QXD9F3HT6WB");
+  s.ana.connect("7K2M4QXD9F3HT6WB");
+  s.ben.connect("0123456789ABCDEF");
+  CHECK(s.ana.open && s.ben.open);
+  // The box learns who its radio is, for its friends.
+  const Id me = permanent_id(s.t["Ana"].key());
+  CHECK(s.ana.list.size() == 17 && std::equal(me.begin(), me.end(), s.ana.list.begin() + 1));
+  // One side alone isn't enough.
+  s.ana.befriend("Ben");
+  s.ana.befriend("Ben");
+  s.ana.befriend("Ana");  // not a neighbour of itself
+  s.run(1);
+  CHECK(s.t.count("Ana", "neighbour|") == 0 && s.ana.state("Ben") == int(Neighbours::State::silent) && s.ana.state("Ana") == -1);
+  s.run(2);
+  s.ben.befriend("Ana");
+  s.run(12);  // at once, and not after a minute
+  CHECK(s.ana.state("Ben") == int(Neighbours::State::ready) && s.ben.state("Ana") == int(Neighbours::State::ready));
+  // Scanned again by mistake: the box stays. Another box's code: it goes.
+  s.ana.ask("neighbours use 7K2M4QXD9F3HT6WB");
+  CHECK(s.ana.open);
+  // No longer friends.
+  s.ben.befriend("Ana", false);
+  s.run(3);
+  CHECK(s.ben.state("Ana") == -1 && s.ana.state("Ben") == int(Neighbours::State::silent));
+  // Nobody that this network knows, and broken ones.
+  s.ana.give(HomeStep::friends, Bytes(17, 1));
+  s.ana.give(HomeStep::friends, Bytes(16, 1));
+  s.ana.give(HomeStep::friends, {});
+  s.run(2);
+  CHECK(s.ana.open && s.ana.list.size() > 17);
+  s.ana.ask("neighbours use 0000000000000000");
+  CHECK(!s.ana.open);
 }
 
 static void a_box_that_leaves() {
@@ -359,6 +409,7 @@ int main() {
   if (!crypto_init()) return 1;
   everybody_has_to_agree();
   the_code();
+  with_a_scan();
   a_box_that_leaves();
   messages_and_calls_first();
   a_false_call();

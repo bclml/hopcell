@@ -1,6 +1,9 @@
 // Settings > Home Wi-Fi > Neighbours: the boxes of two neighbours, such as YourBook boxes, reach each other through
 // their home radios and the towers between them. HaLow only. See core/include/hopcell/neighbour.h.
 //
+// Linking goes with QR codes: the box shows one, and this app scans it and gives its code to the radio. Two boxes whose
+// people become friends add each other's radio by themselves. The rest here is for when that can't be done.
+//
 // For whoever changes this: the code lets a box use this radio, so it is asked for as a secret. That keeps it out of
 // the command list and the bug report.
 import 'dart:async';
@@ -8,6 +11,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'cards.dart';
 import 'home.dart';
 import 'link.dart';
 import 'look.dart';
@@ -23,6 +27,13 @@ const neighbourFirmware = 2027010101;
 
 /// What the radio says about a neighbour: Neighbours::State.
 const neighbourWords = ['Waiting. They have to add you too, and their box has to be on', 'Connected', 'A tower between you doesn\'t carry this. Its owner can turn it on', 'The tower is saving power, or there is an emergency', 'Out of reach of your tower'];
+
+/// The code in the QR code that a box shows, or null. YourBook makes it in src/neighbour/neighbour.go.
+String? boxCode(String s) {
+  final u = Uri.tryParse(s.trim());
+  if (u == null || u.scheme != 'hopcell' || u.host != 'box') return null;
+  return RegExp(r'^/([0-9A-HJKMNP-TV-Z]{16})$').firstMatch(u.path)?.group(1);
+}
 
 class Neighbour {
   final String id, name;
@@ -89,6 +100,12 @@ class _NeighboursScreenState extends State<NeighboursScreen> {
     }
   }
 
+  Future<void> _scan() async {
+    final v = await Navigator.of(context).push(MaterialPageRoute<String>(builder: (_) => ScanScreen(takes: (s) => boxCode(s) != null)));
+    final code = v == null ? null : boxCode(v);
+    if (code != null && mounted) await _tell('neighbours use $code');
+  }
+
   /// People on the network whose name this phone knows.
   List<Contact> get _others {
     final have = {for (final p in _now!.people) p.name};
@@ -122,17 +139,27 @@ class _NeighboursScreenState extends State<NeighboursScreen> {
               if (now == null)
                 words(_radio.isOn ? 'Asking the radio...' : 'Connect your radio first.')
               else if (!now.on)
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: FilledButton(onPressed: _busy ? null : () => unawaited(_tell('neighbours on')), child: const Text('Turn on')))
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text('In YourBook, open Hardware and press Link my HopCell radio. Then scan the picture it shows.', style: softText(context, 15.5)),
+                    const SizedBox(height: 14),
+                    FilledButton.icon(onPressed: _busy ? null : () => unawaited(_scan()), icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan the picture')),
+                    TextButton(onPressed: _busy ? null : () => unawaited(_tell('neighbours on')), child: const Text('Get a code to type instead')),
+                  ]),
+                )
               else ...[
                 Panel(children: [
                   PanelRow(
                     explains: true,
                     leading: Icon(now.box ? Icons.check_circle : Icons.link, color: now.box ? l.ok : l.soft),
-                    title: now.box ? 'Your box is connected' : 'Type this code into your box',
-                    about: now.box ? 'It uses this radio over your Wi-Fi' : now.code,
+                    title: now.box ? 'Your box is connected' : 'Waiting for your box',
+                    about: now.box ? 'It uses this radio over your Wi-Fi' : 'Scan its picture, or type this into it: ${now.code}',
                     trailing: now.box ? null : IconButton(tooltip: 'Copy the code', icon: const Icon(Icons.copy), onPressed: () => unawaited(Clipboard.setData(ClipboardData(text: now.code)))),
                   ),
                 ]),
+                if (!now.box)
+                  Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: FilledButton.icon(onPressed: _busy ? null : () => unawaited(_scan()), icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan the picture in YourBook'))),
                 const SizedBox(height: 14),
                 Panel(children: [
                   for (final p in now.people)
@@ -151,10 +178,10 @@ class _NeighboursScreenState extends State<NeighboursScreen> {
                               },
                       ),
                     ),
-                  if (now.people.length < 8) PanelRow(leading: Icon(Icons.add, color: l.ink), title: 'Add a neighbour', onTap: _busy ? null : () => unawaited(_add())),
+                  if (now.people.length < 8) PanelRow(leading: Icon(Icons.add, color: l.ink), title: 'Add a neighbour by hand', onTap: _busy ? null : () => unawaited(_add())),
                 ]),
                 const SizedBox(height: 16),
-                words('Your neighbour has to add you too. The owner of each tower between you has to turn it on, under All tower settings.\n\nIt goes over HaLow only, never over LoRa. Everybody\'s messages go first, and it stops in an emergency. What the boxes send is locked before it gets here.'),
+                words('Friends in YourBook are added by themselves, when both of you have a radio. Anyone you add by hand has to add you too. The owner of each tower between you has to turn it on, under All tower settings.\n\nIt goes over HaLow only, never over LoRa. Everybody\'s messages go first, and it stops in an emergency. What the boxes send is locked before it gets here.'),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Wrap(spacing: 12, runSpacing: 8, children: [
@@ -163,7 +190,7 @@ class _NeighboursScreenState extends State<NeighboursScreen> {
                       onPressed: _busy
                           ? null
                           : () async {
-                              if (await sure(context, 'Make a new code?', 'The old one stops working. Type the new one into your box.', 'Make it') && mounted) await _tell('neighbours code');
+                              if (await sure(context, 'Make a new code?', 'The old one stops working, and your box has to be linked again.', 'Make it') && mounted) await _tell('neighbours code');
                             },
                       child: const Text('New code'),
                     ),

@@ -81,7 +81,10 @@ Future<void> _add(BuildContext context, String text) async {
 }
 
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key});
+  /// Which codes it takes. It looks on past any other.
+  final bool Function(String) takes;
+  const ScanScreen({super.key, this.takes = _isCard});
+  static bool _isCard(String s) => ShareCard.read(s) != null;
   @override
   State<ScanScreen> createState() => _ScanScreenState();
 }
@@ -102,7 +105,7 @@ class _ScanScreenState extends State<ScanScreen> {
     body: MobileScanner(
       controller: _camera,
       onDetect: (found) {
-        final v = found.barcodes.map((b) => b.rawValue).whereType<String>().where((s) => ShareCard.read(s) != null).firstOrNull;
+        final v = found.barcodes.map((b) => b.rawValue).whereType<String>().where(widget.takes).firstOrNull;
         if (v == null || _done) return;
         _done = true;
         Navigator.pop(context, v);

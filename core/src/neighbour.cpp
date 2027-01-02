@@ -45,8 +45,8 @@ bool Neighbours::save(bool on, const std::string& code, const std::vector<Person
 }
 
 // 16 letters are 80 bits: too many to guess.
+static const char* const letters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";  // no I, L, O or U
 std::string Neighbours::new_code() {
-  static const char* letters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";  // no I, L, O or U
   Arr<16> r{};
   random_bytes(r.data(), r.size());
   std::string s;
@@ -83,26 +83,29 @@ void Neighbours::command(std::string rest) {
     if (!save(on_, new_code(), people_)) return;
     print_("Saved. Type this code into your box: " + in_fours(code_));
     if (on_off) on_off();
+  } else if (what == "use") {  // the code that a box shows as a QR code
+    std::string code;
+    for (const char c : rest) if (c != '-' && c != ' ') code += c;
+    if (code.size() != 16 || code.find_first_not_of(letters) != std::string::npos) { print_("A code has 16 letters and numbers."); return; }
+    const bool other = code != code_;
+    if (!save(true, code, people_)) return;
+    print_("Saved.");
+    if (other && on_off) on_off();
   } else if (what == "add") {
     // By name or code, and the app by key: two people can have the same name.
     const auto key = exactly<32>(from_hex(rest));
     const auto id = key ? std::optional<Id>(permanent_id(*key)) : node_.person(rest);
     if (!id) return;  // it said why
-    if (!node_.people().count(*id)) { print_("Nobody by that name. Type: people"); return; }
-    if (find(*id)) { print_("Saved."); return; }
-    if (people_.size() >= max_people) { print_("Up to 8 neighbours fit. Remove one first."); return; }
-    auto people = people_;
-    Person p;
-    p.id = *id;
-    p.name = node_.people().at(*id).pass.name;
-    people.push_back(p);
-    if (save(on_, code_, people)) print_("Saved.");
+    switch (add(*id)) {
+      case Added::yes: case Added::already: print_("Saved."); return;
+      case Added::unknown: print_("Nobody by that name. Type: people"); return;
+      case Added::full: print_("Up to 8 neighbours fit. Remove one first."); return;
+      case Added::not_saved: return;
+    }
   } else if (what == "remove") {
-    auto people = people_;
-    for (Person& p : people_) if (same_name(p.name, rest) || to_hex(p.id.data(), 16) == rest) hello(p, false);
-    people.erase(std::remove_if(people.begin(), people.end(), [&](const Person& p) { return same_name(p.name, rest) || to_hex(p.id.data(), 16) == rest; }), people.end());
-    if (people.size() == people_.size()) print_("No neighbour has that name.");
-    else if (save(on_, code_, people)) print_("Saved.");
+    const auto is = [&](const Person& p) { return same_name(p.name, rest) || to_hex(p.id.data(), 16) == rest; };
+    if (std::none_of(people_.begin(), people_.end(), is)) print_("No neighbour has that name.");
+    else if (remove(is)) print_("Saved.");
   } else if (what == "show") {  // for the app. A name is last, because it can hold anything
     print_("neighbours|" + std::string(on_ ? "1" : "0") + "|" + (box_ ? "1" : "0") + "|" + in_fours(code_));
     for (const Person& p : people_) print_("neighbour|" + to_hex(p.id.data(), 16) + "|" + std::to_string(int(p.state)) + "|" + printable(p.name));
@@ -110,13 +113,45 @@ void Neighbours::command(std::string rest) {
     static const char* const states[] = {"no answer yet", "ready", "a tower's owner hasn't turned it on", "the tower is saving power, or there is an emergency", "out of reach"};
     print_(std::string("The neighbour link is ") + (!on_ ? "off" : box_ ? "on, and your box is connected" : "on. Your box isn't connected") + ".");
     for (const Person& p : people_) print_("  " + printable(p.name) + ": " + states[int(p.state)]);
-    print_("Use: neighbours on, neighbours off, neighbours add <person>, neighbours remove <person>, neighbours code");
+    print_("Use: neighbours on, neighbours off, neighbours use <code>, neighbours add <person>, neighbours remove <person>, neighbours code");
   }
 }
 
 Neighbours::Person* Neighbours::find(const Id& id) {
   for (Person& p : people_) if (p.id == id) return &p;
   return nullptr;
+}
+
+Neighbours::Added Neighbours::add(const Id& id) {
+  if (find(id)) return Added::already;
+  const auto known = node_.people().find(id);
+  if (known == node_.people().end() || id == permanent_id(node_.key())) return Added::unknown;
+  if (people_.size() >= max_people) return Added::full;
+  auto people = people_;
+  Person p;
+  p.id = id;
+  p.name = known->second.pass.name;
+  p.next = seconds_;
+  people.push_back(p);
+  return save(on_, code_, people) ? Added::yes : Added::not_saved;
+}
+
+bool Neighbours::remove(const std::function<bool(const Person&)>& who) {
+  auto people = people_;
+  people.erase(std::remove_if(people.begin(), people.end(), who), people.end());
+  for (Person& p : people_) if (who(p)) hello(p, false);
+  return save(on_, code_, people);
+}
+
+// The box says it again with every list until it is so. Somebody who isn't on this network is no neighbour.
+void Neighbours::from_friend(const Bytes& body) {
+  Reader r(body);
+  const uint8_t yes = r.u8();
+  const Id id = r.arr<16>();
+  if (!r.done() || yes > 1 || !on_) return;
+  if (!yes) { if (find(id)) remove([&](const Person& p) { return p.id == id; }); return; }
+  // They may have joined since this radio last asked who there is.
+  if (add(id) == Added::unknown) node_.look_for_people();
 }
 
 // Tells a neighbour that the box here is ready for theirs, or no longer is.
@@ -137,6 +172,7 @@ void Neighbours::box_here(bool yes) {
 Bytes Neighbours::list() const {
   Writer w;
   w.u8(node_.connected());
+  w.arr(permanent_id(node_.key()));
   for (const Person& p : people_) {
     w.arr(p.id);
     w.u8(uint8_t(node_.connected() ? p.state : State::away));
@@ -164,7 +200,10 @@ void Neighbours::received(NeighbourStep step, const Id& from, const Bytes& body)
       p->state = here ? State::ready : State::silent;
       p->heard = seconds_;
       // So that the other side doesn't wait a minute for this one's.
-      if (here && !known && box_ && seconds_ - p->said >= answer_after) hello(*p, true);
+      if (here && !known && box_) {
+        if (seconds_ - p->said >= answer_after) hello(*p, true);
+        else p->next = std::min(p->next, p->said + answer_after);  // the last one may have come before they added us
+      }
       return;
     }
     case NeighbourStep::call: case NeighbourStep::rest: {

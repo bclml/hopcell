@@ -628,13 +628,13 @@ The app records how well LoRa and HaLow work while its user moves, and the tower
 
 **Who has to agree**
 
-1. **Both neighbours.** Each adds the other on their own home radio (5.15). Until both have, nothing but a small greeting goes out.
+1. **Both neighbours.** Each home radio (5.15) has to have the other. The boxes do this when their owners become friends with a QR code: each box asks its own radio to add the friend's. They can also do it by hand. Until both have, nothing but a small greeting goes out.
 2. **The owner of every tower on the way** turns it on for that tower (5.10). Admins can't do it for them.
 3. **The network's admins,** as for everything: both radios need their key, and a ban ends it.
 
 **How it goes**
 
-- A box connects to the home radio over the home's own WiFi, as a phone does. It proves that it has the code that the radio's owner typed into it. The code itself is never sent. One box for each radio.
+- A box connects to the home radio over the home's own WiFi, as a phone does. It proves that it has the same code as the radio, which never goes over the WiFi from the box. **The box shows the code as a QR code, and the owner's phone scans it and gives it to the radio.** Or the radio makes one to type into the box. One box for each radio.
 - **The boxes lock everything themselves** before it gets to the radio. Radios and towers pass on sealed packets of up to 1,336 bytes, named by who they are from and for. **They hold no internet addresses that HopCell could use.**
 - On the air they are ordinary HopCell packets, with its session keys and hop tags (5.8). A radio can only send in its own name.
 - A tower passes them straight to the other radio, or to the next tower. They cross up to 4 towers. Nothing is kept for somebody who is away, and nothing is sent again: the boxes do that.
@@ -655,6 +655,7 @@ The app records how well LoRa and HaLow work while its user moves, and the tower
 
 **What remains**
 
+- Whoever has the code and is on the WiFi can add neighbours to the radio, up to 8. Each of them still has to add this radio too.
 - A tower can't see what is inside. Somebody can call a backup a call, and get a call's share, but no more.
 - Towers see which homes talk to each other, when, and how much.
 - Winternet can't tell whether a box passes on something from the internet. That breaks the rule in 4.4, and an admin can ban the radio for it.
