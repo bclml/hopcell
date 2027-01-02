@@ -241,7 +241,7 @@ class PretendRadio extends Pipe {
   List<String> neighbour(String line) {
     if (line == 'yourbook show') return ['yourbook|${neighbourOn ? 1 : 0}|${neighbourBox ? 1 : 0}|${neighbourOn ? '7K2M-4QXD-9F3H-T6WB' : ''}', for (final n in neighbours.entries) 'neighbour|${n.key}|${n.value.$1}|${n.value.$2}'];
     if (line == 'yourbook on' || line == 'yourbook off') neighbourOn = line == 'yourbook on';
-    if (line.startsWith('yourbook remove ')) neighbours.remove(line.substring(18));
+    if (line.startsWith('yourbook remove ')) neighbours.remove(line.substring('yourbook remove '.length));
     return line.startsWith('yourbook ') ? ['Saved.'] : const [];
   }
 

@@ -141,7 +141,7 @@ class _YourBookLinkScreenState extends State<YourBookLinkScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text('In YourBook, open Hardware and press Link my HopCell radio. Then scan the picture it shows.', style: softText(context, 15.5)),
+                    Text('In YourBook, open HopCell and press Link my HopCell radio. Then scan the picture it shows.', style: softText(context, 15.5)),
                     const SizedBox(height: 14),
                     FilledButton.icon(onPressed: _busy ? null : () => unawaited(_scan()), icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan the picture')),
                     TextButton(onPressed: _busy ? null : () => unawaited(_tell('yourbook on')), child: const Text('Get a code to type instead')),
