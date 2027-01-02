@@ -136,7 +136,7 @@ class _HomeRadioScreenState extends State<HomeRadioScreen> {
                       title: 'Neighbours',
                       about: 'Calls and backups between your boxes',
                       trailing: Icon(Icons.chevron_right, color: l.soft),
-                      onTap: () => goTo(context, const NeighboursScreen()),
+                      onTap: () => goTo(context, const BoxNeighboursScreen()),
                     ),
                   ]),
                 ],

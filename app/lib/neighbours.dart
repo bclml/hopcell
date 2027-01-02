@@ -16,7 +16,6 @@ import 'home.dart';
 import 'link.dart';
 import 'look.dart';
 import 'radio/frames.dart';
-import 'radio/radio.dart';
 import 'settings.dart';
 
 final _link = HopCellLink.instance;
@@ -58,13 +57,13 @@ class NeighbourLink {
   }
 }
 
-class NeighboursScreen extends StatefulWidget {
-  const NeighboursScreen({super.key});
+class BoxNeighboursScreen extends StatefulWidget {
+  const BoxNeighboursScreen({super.key});
   @override
-  State<NeighboursScreen> createState() => _NeighboursScreenState();
+  State<BoxNeighboursScreen> createState() => _BoxNeighboursScreenState();
 }
 
-class _NeighboursScreenState extends State<NeighboursScreen> {
+class _BoxNeighboursScreenState extends State<BoxNeighboursScreen> {
   NeighbourLink? _now;
   bool _busy = false;
   Timer? _again;

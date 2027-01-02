@@ -710,7 +710,7 @@ void main() {
       expect(radio.wifiOn, isFalse);
       expect(radio.wifiName, 'Pine Road '); // kept for the next time
     }));
-    testWidgets('neighbours', (t) => open(t, const NeighboursScreen(), 'neighbours', ready: () {
+    testWidgets('neighbours', (t) => open(t, const BoxNeighboursScreen(), 'neighbours', ready: () {
       radio
         ..version = neighbourFirmware
         ..neighbourOn = false
