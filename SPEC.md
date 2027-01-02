@@ -34,7 +34,7 @@ It needs no internet, cellular service, ordinary WiFi network or central hub.
 | Signal | Bars that also show whether the radio is registered, and a placement test for new towers |
 | Bug reports | The app prepares the log, and the user sends it to GitHub |
 | Home radio | One radio for up to 8 people in a house, over the home's own WiFi, each with their own name and key. Off until its owner turns it on (5.15) |
-| Neighbour link | The boxes of two neighbours reach each other through their home radios and the towers between them, over HaLow only. Written and simulated after the first release, and off until everyone on the way agrees (5.16) |
+| YourBook link | The boxes of two neighbours reach each other through their home radios and the towers between them, over HaLow only. Written and simulated after the first release, and off until everyone on the way agrees (5.16) |
 | Not included yet | iPhone, tower probation, repeater and room server log-in, notices over MeshCore, plugging in other networks |
 
 **Status of the numbers:** range, capacity and delay are estimates until the radio tests (M1) and simulator (M2) confirm them.
@@ -47,7 +47,7 @@ It needs no internet, cellular service, ordinary WiFi network or central hub.
 4. **A client can have LoRa, HaLow, or both** (1.1). Those with both prefer HaLow and use LoRa as the fallback. People with ordinary MeshCore devices keep using LoRa and lose nothing.
 5. **No existing repeater has to change.** An owner may choose to turn theirs into a tower (4.3).
 6. Clients never relay voice or text for others. The one exception is passing on signed network notices (5.9).
-7. **Voice is sent as recorded messages.** Hold the button, speak and let go. In the app you then replay, erase or send it. The radio's own button sends at once. **Only the owner and admins can talk live, and only during an emergency.** HopCell itself has no phone-style calls. The boxes of two neighbours can hold one over the neighbour link, inside its share of the channel (5.16).
+7. **Voice is sent as recorded messages.** Hold the button, speak and let go. In the app you then replay, erase or send it. The radio's own button sends at once. **Only the owner and admins can talk live, and only during an emergency.** HopCell itself has no phone-style calls. The boxes of two neighbours can hold one over YourBook link, inside its share of the channel (5.16).
 8. **Voice never goes over the MeshCore channel.** A 10-second message would take about 6-7 seconds of its shared airtime at every hop.
 9. Every client has a **Public** voice channel, selected by default.
 10. **Nobody gets on Winternet without a key from an admin.** Each key is tied to one radio (5.4). Without one, a radio can only ask for access: no text, voice, listening or emergency button over HaLow.
@@ -204,7 +204,7 @@ The MeshCore channel belongs to everyone using it. HopCell clients and towers:
 
 - Towers in HaLow range of each other link up and form a cluster. A link needs 10 dB of spare signal.
 - Emergency live voice should cross **3 tower links or fewer. 5 is the limit.** Voice messages can cross any number.
-- Each tower measures how busy the HaLow channel is. Voice messages may use up to half of the channel's time and wait their turn beyond that. The neighbour link has a share of its own, which shrinks while messages wait (5.16). **Emergency live voice goes first**, and voice messages pause while it runs.
+- Each tower measures how busy the HaLow channel is. Voice messages may use up to half of the channel's time and wait their turn beyond that. YourBook link has a share of its own, which shrinks while messages wait (5.16). **Emergency live voice goes first**, and voice messages pause while it runs.
 - **Growth:** more towers in one area share the same airtime, so they don't add capacity by themselves. When a 1 MHz channel stays busy, the towers' owners agree to move to 8 MHz if their links allow. If it is still too busy, split it across channels, which needs a second HaLow module in the towers that join them.
 - If two clusters come into HaLow range, they move to one channel when no emergency is active.
 - **Clusters are joined for text only**, through MeshCore. Voice stays inside a cluster.
@@ -618,7 +618,7 @@ The app records how well LoRa and HaLow work while its user moves, and the tower
 
 - How many people one radio can really serve. They share its airtime, and WiFi, Bluetooth and HaLow share its memory.
 
-### 5.16 The neighbour link
+### 5.16 YourBook link
 
 **The idea:** several homes in a street have HopCell, and a box for their photos and calls, such as a [YourBook](https://github.com/bclml/yourbook) box. When the internet is out, or was never there, the boxes still reach each other: for **calls, backups, and the library** that people share with each other.
 
@@ -1017,7 +1017,7 @@ Node positions for M2 come from the mcIRC node database. Keep them out of anythi
 13. **What does it cost?** There is no price estimate yet for a tower or a pocket radio. Work it out once M1 has picked the parts, before planning beyond the pilot.
 14. **Is 8 MHz worth it?** It could carry about 5 times more voice messages where towers are close, but shares one channel with every neighbour. M0b and M1a decide.
 15. **What may a ham gateway do?** Ask ISED about automatic gateways, messages written by people without a certificate, and signed but readable texts. Also ask whether FRS and GMRS radios may be linked at all.
-16. **How much does the neighbour link really carry?** The shares in 5.16 are reckoned from the slowest speeds, because the radio doesn't tell how fast each link is. Measure a call and a backup on both channel widths, and what they do to the winter power budget.
+16. **How much does YourBook link really carry?** The shares in 5.16 are reckoned from the slowest speeds, because the radio doesn't tell how fast each link is. Measure a call and a backup on both channel widths, and what they do to the winter power budget.
 
 ## 12. Sources
 

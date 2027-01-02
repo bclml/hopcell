@@ -53,7 +53,7 @@ enum class Inside : uint8_t {
   pact = 21,     // joined networks and votes, see pact.h
   map = 22,      // the signal map, see signal_map.h and MapStep
   home = 23,     // a packet from or for somebody who shares a home radio, see home.h
-  neighbour = 24,  // between the boxes of two neighbours, see neighbour.h
+  neighbour = 24,  // between the boxes of two neighbours, see yourbook_link.h
 };
 // The second byte of an Inside::neighbour. hello: 1 if a box is there, 0 if it left. sorry: from a tower that doesn't
 // pass it on, a Neighbours::State. call and rest: a packet that the boxes locked, where a call goes first.
@@ -100,7 +100,7 @@ class Node {
   virtual bool send_box(const Id& to, const Bytes& body) = 0;  // false if there is nobody to pass it on
   static constexpr size_t max_box = 1250;
   static constexpr uint8_t box_relays = 5;
-  // The neighbour link, see neighbour.h. With what goes around it, one still fits in a HaLow packet.
+  // YourBook link, see yourbook_link.h. With what goes around it, one still fits in a HaLow packet.
   static constexpr size_t max_neighbour = 1336;
   static constexpr uint8_t neighbour_relays = 3;  // towers after the first one. Each takes the same time on the air again
 
@@ -214,7 +214,7 @@ class TowerNode : public Node {
   static constexpr int receipts_per_minute = 60;
   static constexpr int live_per_minute = 900;
   static constexpr int boxes_per_minute = 120;
-  static constexpr int hellos_per_minute = 60;       // on the neighbour link
+  static constexpr int hellos_per_minute = 60;       // on YourBook link
   static constexpr size_t max_call_each = 24000;     // bytes a second on the air for one person's side of a neighbour's call
   static constexpr int emergency_recordings = 3;     // for each person, until an admin answers
   static constexpr uint32_t live_limit = 60;         // seconds one admin may talk
@@ -289,7 +289,7 @@ class TowerNode : public Node {
   static constexpr int maps_per_minute = 240;     // for each radio. A first map comes in many small packets
   bool emergency_open() const { return emergency_until_ > now(); }
 
-  // The neighbour link. Off until this tower's owner turns it on.
+  // YourBook link. Off until this tower's owner turns it on.
   bool carries_neighbours() const { return neighbours_; }
   void set_width(int mhz);  // of the HaLow channel, for how much fits
 
@@ -563,7 +563,7 @@ class RadioNode : public Node {
   bool send_home(uint8_t number, const Bytes& packet);
   std::function<void(uint8_t number, const Bytes&)> on_home;
   bool send_box(const Id& to, const Bytes& body) override;
-  // The neighbour link, for a box at this radio's home. HaLow only. False if there is no tower.
+  // YourBook link, for a box at this radio's home. HaLow only. False if there is no tower.
   bool send_neighbour(NeighbourStep step, const Id& to, const Bytes& body);
   std::function<void(NeighbourStep step, const Id& from, const Bytes& body)> on_neighbour;
   std::optional<Id> person(const std::string& who);  // by name or code. Says why if there isn't exactly one

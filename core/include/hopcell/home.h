@@ -11,7 +11,7 @@
 // On the WiFi, everything goes in frames: 2 bytes for the length, high byte first, then a HomeStep and what is in it.
 #pragma once
 #include "hopcell/handset.h"
-#include "hopcell/neighbour.h"
+#include "hopcell/yourbook_link.h"
 
 namespace hopcell {
 
@@ -22,7 +22,7 @@ enum class HomeStep : uint8_t {
   packet = 3,  // both ways: a packet for or from the tower, locked
   lora = 4,    // phone to radio: a MeshCore packet to send. Radio to phone: snr, rssi, a packet that was heard
   sorry = 5,   // radio to phone, before it hangs up: a HomeSorry
-  // For a box that uses the neighbour link (neighbour.h), in place of hello, state and packet.
+  // For a box that uses YourBook link (yourbook_link.h), in place of hello, state and packet.
   box = 6,         // box to radio: version. The answer: version, 16 bytes that are new each time. Then box to radio:
                    // version, Neighbours::proof. After that, version again as the answer to every list
   neighbours = 7,  // radio to box: Neighbours::list

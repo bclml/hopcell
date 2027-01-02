@@ -11,7 +11,7 @@ if(SODIUM_DIR)  # the official Windows build of libsodium uses the static runtim
 endif()
 option(HOPCELL_SANITIZE "Build with address and undefined-behaviour checks" OFF)
 
-add_library(hopcell_core STATIC src/crypto.cpp src/pass.cpp src/notice.cpp src/join.cpp src/message.cpp src/node.cpp src/tower.cpp src/radio.cpp src/update.cpp src/devices.cpp src/lora.cpp src/mesh.cpp src/handset.cpp src/box.cpp src/speed.cpp src/pact.cpp src/joined.cpp src/scout.cpp src/advert.cpp src/parts.cpp src/signal_map.cpp src/home.cpp src/neighbour.cpp)
+add_library(hopcell_core STATIC src/crypto.cpp src/pass.cpp src/notice.cpp src/join.cpp src/message.cpp src/node.cpp src/tower.cpp src/radio.cpp src/update.cpp src/devices.cpp src/lora.cpp src/mesh.cpp src/handset.cpp src/box.cpp src/speed.cpp src/pact.cpp src/joined.cpp src/scout.cpp src/advert.cpp src/parts.cpp src/signal_map.cpp src/home.cpp src/yourbook_link.cpp)
 target_include_directories(hopcell_core PUBLIC include)
 
 # Set SODIUM_DIR on Windows, to the folder that holds include/ and x64/.
@@ -63,9 +63,9 @@ add_test(NAME hopcell_pact_tests COMMAND hopcell_pact_tests)
 add_executable(hopcell_home_tests tests/home_tests.cpp ../app/native/home.cpp)
 target_link_libraries(hopcell_home_tests PRIVATE hopcell_core)
 add_test(NAME hopcell_home_tests COMMAND hopcell_home_tests)
-add_executable(hopcell_neighbour_tests tests/neighbour_tests.cpp)
-target_link_libraries(hopcell_neighbour_tests PRIVATE hopcell_core)
-add_test(NAME hopcell_neighbour_tests COMMAND hopcell_neighbour_tests)
+add_executable(hopcell_yourbook_link_tests tests/yourbook_link_tests.cpp)
+target_link_libraries(hopcell_yourbook_link_tests PRIVATE hopcell_core)
+add_test(NAME hopcell_yourbook_link_tests COMMAND hopcell_yourbook_link_tests)
 if(UNIX)  # a pretend home, to try the app itself against
   add_executable(hopcell_home_server tests/home_server.cpp)
   target_link_libraries(hopcell_home_server PRIVATE hopcell_core)

@@ -1,5 +1,5 @@
-// Settings > Home Wi-Fi > Neighbours: the boxes of two neighbours, such as YourBook boxes, reach each other through
-// their home radios and the towers between them. HaLow only. See core/include/hopcell/neighbour.h.
+// Settings > Home Wi-Fi > YourBook link: the boxes of two neighbours, such as YourBook boxes, reach each other through
+// their home radios and the towers between them. HaLow only. See core/include/hopcell/yourbook_link.h.
 //
 // Linking goes with QR codes: the box shows one, and this app scans it and gives its code to the radio. Two boxes whose
 // people become friends add each other's radio by themselves. The rest here is for when that can't be done.
@@ -40,31 +40,31 @@ class Neighbour {
   const Neighbour(this.id, this.name, this.state);
 }
 
-/// The answer to "neighbours show". A name comes last, because it can hold anything.
-class NeighbourLink {
+/// The answer to "yourbook show". A name comes last, because it can hold anything.
+class YourBookLink {
   final bool on, box;
   final String code;
   final List<Neighbour> people;
-  const NeighbourLink(this.on, this.box, this.code, this.people);
+  const YourBookLink(this.on, this.box, this.code, this.people);
 
-  static NeighbourLink? read(List<String> said) {
-    final first = said.where((x) => x.startsWith('neighbours|')).firstOrNull?.split('|');
+  static YourBookLink? read(List<String> said) {
+    final first = said.where((x) => x.startsWith('yourbook|')).firstOrNull?.split('|');
     if (first == null || first.length < 4) return null;
-    return NeighbourLink(first[1] == '1', first[2] == '1', first[3], [
+    return YourBookLink(first[1] == '1', first[2] == '1', first[3], [
       for (final p in said.where((x) => x.startsWith('neighbour|')).map((x) => x.split('|')))
         if (p.length >= 4) Neighbour(p[1], p.sublist(3).join('|'), (int.tryParse(p[2]) ?? 0).clamp(0, neighbourWords.length - 1)),
     ]);
   }
 }
 
-class BoxNeighboursScreen extends StatefulWidget {
-  const BoxNeighboursScreen({super.key});
+class YourBookLinkScreen extends StatefulWidget {
+  const YourBookLinkScreen({super.key});
   @override
-  State<BoxNeighboursScreen> createState() => _BoxNeighboursScreenState();
+  State<YourBookLinkScreen> createState() => _YourBookLinkScreenState();
 }
 
-class _BoxNeighboursScreenState extends State<BoxNeighboursScreen> {
-  NeighbourLink? _now;
+class _YourBookLinkScreenState extends State<YourBookLinkScreen> {
+  YourBookLink? _now;
   bool _busy = false;
   Timer? _again;
 
@@ -84,7 +84,7 @@ class _BoxNeighboursScreenState extends State<BoxNeighboursScreen> {
   }
 
   Future<void> _look() async {
-    final now = NeighbourLink.read(await _link.ask('neighbours show', secret: true));
+    final now = YourBookLink.read(await _link.ask('yourbook show', secret: true));
     if (mounted && now != null) setState(() => _now = now);
   }
 
@@ -102,7 +102,7 @@ class _BoxNeighboursScreenState extends State<BoxNeighboursScreen> {
   Future<void> _scan() async {
     final v = await Navigator.of(context).push(MaterialPageRoute<String>(builder: (_) => ScanScreen(takes: (s) => boxCode(s) != null)));
     final code = v == null ? null : boxCode(v);
-    if (code != null && mounted) await _tell('neighbours use $code');
+    if (code != null && mounted) await _tell('yourbook use $code');
   }
 
   /// People on the network whose name this phone knows.
@@ -119,7 +119,7 @@ class _BoxNeighboursScreenState extends State<BoxNeighboursScreen> {
       showDragHandle: true,
       builder: (c) => SafeArea(child: ListView(shrinkWrap: true, children: [for (final p in all) ListTile(leading: const Icon(Icons.person_outline), title: Text(p.name), onTap: () => Navigator.pop(c, p))])),
     );
-    if (who != null && mounted) await _tell('neighbours add ${hex(who.key)}');
+    if (who != null && mounted) await _tell('yourbook add ${hex(who.key)}');
   }
 
   @override
@@ -129,7 +129,7 @@ class _BoxNeighboursScreenState extends State<BoxNeighboursScreen> {
       final l = Look.of(context), now = _radio.isOn ? _now : null;
       Widget words(String s) => Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Text(s, style: softText(context, 15.5)));
       return Scaffold(
-        appBar: AppBar(title: const Text('Neighbours')),
+        appBar: AppBar(title: const Text('YourBook link')),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
@@ -144,7 +144,7 @@ class _BoxNeighboursScreenState extends State<BoxNeighboursScreen> {
                     Text('In YourBook, open Hardware and press Link my HopCell radio. Then scan the picture it shows.', style: softText(context, 15.5)),
                     const SizedBox(height: 14),
                     FilledButton.icon(onPressed: _busy ? null : () => unawaited(_scan()), icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan the picture')),
-                    TextButton(onPressed: _busy ? null : () => unawaited(_tell('neighbours on')), child: const Text('Get a code to type instead')),
+                    TextButton(onPressed: _busy ? null : () => unawaited(_tell('yourbook on')), child: const Text('Get a code to type instead')),
                   ]),
                 )
               else ...[
@@ -173,7 +173,7 @@ class _BoxNeighboursScreenState extends State<BoxNeighboursScreen> {
                         onPressed: _busy
                             ? null
                             : () async {
-                                if (await sure(context, 'Remove ${p.name}?', 'Your boxes can\'t reach each other through your radios any more.', 'Remove') && mounted) await _tell('neighbours remove ${p.id}');
+                                if (await sure(context, 'Remove ${p.name}?', 'Your boxes can\'t reach each other through your radios any more.', 'Remove') && mounted) await _tell('yourbook remove ${p.id}');
                               },
                       ),
                     ),
@@ -184,12 +184,12 @@ class _BoxNeighboursScreenState extends State<BoxNeighboursScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Wrap(spacing: 12, runSpacing: 8, children: [
-                    OutlinedButton(onPressed: _busy ? null : () => unawaited(_tell('neighbours off')), child: const Text('Turn off')),
+                    OutlinedButton(onPressed: _busy ? null : () => unawaited(_tell('yourbook off')), child: const Text('Turn off')),
                     TextButton(
                       onPressed: _busy
                           ? null
                           : () async {
-                              if (await sure(context, 'Make a new code?', 'The old one stops working, and your box has to be linked again.', 'Make it') && mounted) await _tell('neighbours code');
+                              if (await sure(context, 'Make a new code?', 'The old one stops working, and your box has to be linked again.', 'Make it') && mounted) await _tell('yourbook code');
                             },
                       child: const Text('New code'),
                     ),

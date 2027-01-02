@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'home.dart';
 import 'link.dart';
 import 'look.dart';
-import 'neighbours.dart';
 import 'settings.dart';
+import 'yourbook_link.dart';
 
 final _link = HopCellLink.instance;
 final _radio = _link.radio;
@@ -133,10 +133,10 @@ class _HomeRadioScreenState extends State<HomeRadioScreen> {
                   Panel(children: [
                     PanelRow(
                       leading: Icon(Icons.other_houses_outlined, color: l.ink),
-                      title: 'Neighbours',
-                      about: 'Calls and backups between your boxes',
+                      title: 'YourBook link',
+                      about: 'Calls and backups with a neighbour\'s box',
                       trailing: Icon(Icons.chevron_right, color: l.soft),
-                      onTap: () => goTo(context, const BoxNeighboursScreen()),
+                      onTap: () => goTo(context, const YourBookLinkScreen()),
                     ),
                   ]),
                 ],

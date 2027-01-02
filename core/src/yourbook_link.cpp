@@ -1,5 +1,5 @@
-// The neighbour link: what a home radio does for it, and what a tower does. See neighbour.h for how it works.
-#include "hopcell/neighbour.h"
+// YourBook link: what a home radio does for it, and what a tower does. See yourbook_link.h for how it works.
+#include "hopcell/yourbook_link.h"
 
 #include <sodium.h>
 
@@ -14,7 +14,7 @@ Neighbours::Neighbours(Storage& s, RadioNode& node, Print print) : storage_(s), 
 }
 
 void Neighbours::load() {
-  const auto saved = storage_.get("neighbours");
+  const auto saved = storage_.get("yourbook");
   if (!saved) return;
   Reader r(*saved);
   const bool on = r.u8() == 1;
@@ -37,7 +37,7 @@ bool Neighbours::save(bool on, const std::string& code, const std::vector<Person
   w.u8(on);
   w.text(code);
   for (const Person& p : people) { w.arr(p.id); w.text(p.name); }
-  if (!storage_.put("neighbours", w.out)) { print_("NOT SAVED: neighbours. The memory may be full or damaged."); return false; }
+  if (!storage_.put("yourbook", w.out)) { print_("NOT SAVED: YourBook link. The memory may be full or damaged."); return false; }
   on_ = on;
   code_ = code;
   people_ = people;
@@ -107,13 +107,13 @@ void Neighbours::command(std::string rest) {
     if (std::none_of(people_.begin(), people_.end(), is)) print_("No neighbour has that name.");
     else if (remove(is)) print_("Saved.");
   } else if (what == "show") {  // for the app. A name is last, because it can hold anything
-    print_("neighbours|" + std::string(on_ ? "1" : "0") + "|" + (box_ ? "1" : "0") + "|" + in_fours(code_));
+    print_("yourbook|" + std::string(on_ ? "1" : "0") + "|" + (box_ ? "1" : "0") + "|" + in_fours(code_));
     for (const Person& p : people_) print_("neighbour|" + to_hex(p.id.data(), 16) + "|" + std::to_string(int(p.state)) + "|" + printable(p.name));
   } else {
     static const char* const states[] = {"no answer yet", "ready", "a tower's owner hasn't turned it on", "the tower is saving power, or there is an emergency", "out of reach"};
-    print_(std::string("The neighbour link is ") + (!on_ ? "off" : box_ ? "on, and your box is connected" : "on. Your box isn't connected") + ".");
+    print_(std::string("YourBook link is ") + (!on_ ? "off" : box_ ? "on, and your box is connected" : "on. Your box isn't connected") + ".");
     for (const Person& p : people_) print_("  " + printable(p.name) + ": " + states[int(p.state)]);
-    print_("Use: neighbours on, neighbours off, neighbours use <code>, neighbours add <person>, neighbours remove <person>, neighbours code");
+    print_("Use: yourbook on, yourbook off, yourbook use <code>, yourbook add <person>, yourbook remove <person>, yourbook code");
   }
 }
 
@@ -266,7 +266,7 @@ void RadioNode::on_neighbours(Reader& r) {
 // --- The tower ---
 
 void TowerNode::switch_neighbours(bool on) {
-  if (on != neighbours_ && save("neighbours", {uint8_t(on)})) neighbours_ = on;
+  if (on != neighbours_ && save("yourbook", {uint8_t(on)})) neighbours_ = on;
 }
 
 // Counted in bytes, and not in time, because the radio doesn't tell how fast each link is. So it takes the slowest

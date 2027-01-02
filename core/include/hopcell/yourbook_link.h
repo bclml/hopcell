@@ -1,4 +1,4 @@
-// The neighbour link (specification 5.16): a box at home, such as a YourBook box, reaches the box of a neighbour
+// YourBook link (specification 5.16): a box at home, such as a YourBook box, reaches the box of a neighbour
 // through the two home radios and the towers between them. Calls, backups and a shared library go that way.
 //
 //   box --- home WiFi ---> home radio --- HaLow ---> tower(s) --- HaLow ---> home radio --- home WiFi ---> box
@@ -24,7 +24,7 @@ class Neighbours {
 
   Neighbours(Storage& s, RadioNode& node, Print print);
   void load();
-  void command(std::string rest);  // what follows "neighbours"
+  void command(std::string rest);  // what follows "yourbook"
   bool on() const { return on_; }
 
   // The code that the radio and the box both have. The box shows it as a QR code, and the phone with HopCell's app scans

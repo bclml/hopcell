@@ -57,7 +57,7 @@ void Household::load() {
 }
 
 bool Household::command(const std::string& word, std::string rest) {
-  if (word == "neighbours") { neighbours.command(rest); return true; }
+  if (word == "yourbook") { neighbours.command(rest); return true; }
   if (word != "wifi") return false;
   Wifi w = wifi_;
   const std::string what = first_word(rest);

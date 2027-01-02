@@ -1,4 +1,4 @@
-// The neighbour link: the boxes of two neighbours, their home radios, and the towers between them. See neighbour.h.
+// YourBook link: the boxes of two neighbours, their home radios, and the towers between them. See yourbook_link.h.
 #include "pretend.h"
 
 #include "hopcell/home.h"
@@ -39,7 +39,7 @@ struct Home {
   }
   std::string code() {
     std::string c;
-    for (const auto& l : ask("neighbours show")) if (l.rfind("neighbours|", 0) == 0) c = l.substr(l.rfind('|') + 1);
+    for (const auto& l : ask("yourbook show")) if (l.rfind("yourbook|", 0) == 0) c = l.substr(l.rfind('|') + 1);
     c.erase(std::remove(c.begin(), c.end(), '-'), c.end());
     return c;
   }
@@ -111,11 +111,11 @@ struct Street {
   }
   void run(uint32_t s) { t.w.air.run(s); }
   void agree() {
-    t.w.tower->command("neighbours on");
-    ana.ask("neighbours on");
-    ben.ask("neighbours on");
-    ana.ask("neighbours add Ben");
-    ben.ask("neighbours add Ana");
+    t.w.tower->command("yourbook on");
+    ana.ask("yourbook on");
+    ben.ask("yourbook on");
+    ana.ask("yourbook add Ben");
+    ben.ask("yourbook add Ana");
     ana.connect(ana.code());
     ben.connect(ben.code());
     run(8);
@@ -129,30 +129,30 @@ static void everybody_has_to_agree() {
   s.ana.connect("0123456789ABCDEF");
   CHECK(s.ana.sorry == int(HomeSorry::off) && !s.ana.open);
 
-  s.ana.ask("neighbours on");
-  s.ana.ask("neighbours add Nobody");
-  s.ana.ask("neighbours add " + std::string(64, '0'));
+  s.ana.ask("yourbook on");
+  s.ana.ask("yourbook add Nobody");
+  s.ana.ask("yourbook add " + std::string(64, '0'));
   CHECK(s.t.says("Ana").has("Nobody by that name"));
-  s.ana.ask("neighbours add " + to_hex(s.t["Ben"].key().data(), 32));
-  s.ana.ask("neighbours add Ben");  // the same person again
-  s.ana.ask("neighbours show");
+  s.ana.ask("yourbook add " + to_hex(s.t["Ben"].key().data(), 32));
+  s.ana.ask("yourbook add Ben");  // the same person again
+  s.ana.ask("yourbook show");
   CHECK(s.t.count("Ana", "neighbour|") == 1);
   CHECK(s.ana.code().size() == 16);
   s.ana.connect(s.ana.code());
   s.run(3);
   // The tower's owner hasn't turned it on.
   CHECK(s.ana.open && s.ana.state("Ben") == int(Neighbours::State::tower_off));
-  s.t.w.tower->command("neighbours on");
+  s.t.w.tower->command("yourbook on");
   s.run(65);
   // Now Ben's radio hears it, and doesn't know Ana as a neighbour.
-  s.ben.ask("neighbours on");
+  s.ben.ask("yourbook on");
   s.ben.connect(s.ben.code());
   s.run(65);
   CHECK(s.ben.state("Ana") == -1);
   const auto before = s.t.w.air.seen.size();
   s.ana.send("Ben", NeighbourStep::rest, sound_of(500, 1));
   CHECK(s.t.w.air.queue.empty() && s.t.w.air.seen.size() == before);  // nothing on the air for somebody who didn't agree
-  s.ben.ask("neighbours add Ana");
+  s.ben.ask("yourbook add Ana");
   s.run(65);
   CHECK(s.ana.state("Ben") == int(Neighbours::State::ready) && s.ben.state("Ana") == int(Neighbours::State::ready));
 
@@ -170,7 +170,7 @@ static void everybody_has_to_agree() {
   CHECK(s.ben.got.size() == 1);
 
   // Ben changes his mind, and it stops at once.
-  s.ben.ask("neighbours remove Ana");
+  s.ben.ask("yourbook remove Ana");
   s.run(3);
   CHECK(s.ana.state("Ben") == int(Neighbours::State::silent));
 }
@@ -195,7 +195,7 @@ static void the_code() {
   // A new code ends the connection of whoever had the old one.
   s.ana.connect(code);
   CHECK(s.ana.open);
-  s.ana.ask("neighbours code");
+  s.ana.ask("yourbook code");
   CHECK(!s.ana.open && s.ana.sorry == int(HomeSorry::wrong_code));
   s.ana.connect(code);
   CHECK(!s.ana.open);
@@ -213,12 +213,12 @@ static void the_code() {
 // Nothing is typed: a phone scans what the box shows, and friends' boxes do the rest.
 static void with_a_scan() {
   Street s;
-  s.t.w.tower->command("neighbours on");
-  s.ana.ask("neighbours use 7k2m");
-  s.ana.ask("neighbours use 7K2M4QXD9F3HT6WU");  // no U
+  s.t.w.tower->command("yourbook on");
+  s.ana.ask("yourbook use 7k2m");
+  s.ana.ask("yourbook use 7K2M4QXD9F3HT6WU");  // no U
   CHECK(!s.ana.house.neighbours.on());
-  s.ana.ask("neighbours use 7K2M-4QXD-9F3H-T6WB");
-  s.ben.ask("neighbours use 0123456789ABCDEF");
+  s.ana.ask("yourbook use 7K2M-4QXD-9F3H-T6WB");
+  s.ben.ask("yourbook use 0123456789ABCDEF");
   CHECK(s.ana.house.neighbours.on() && s.ana.code() == "7K2M4QXD9F3HT6WB");
   s.ana.connect("7K2M4QXD9F3HT6WB");
   s.ben.connect("0123456789ABCDEF");
@@ -237,7 +237,7 @@ static void with_a_scan() {
   s.run(12);  // at once, and not after a minute
   CHECK(s.ana.state("Ben") == int(Neighbours::State::ready) && s.ben.state("Ana") == int(Neighbours::State::ready));
   // Scanned again by mistake: the box stays. Another box's code: it goes.
-  s.ana.ask("neighbours use 7K2M4QXD9F3HT6WB");
+  s.ana.ask("yourbook use 7K2M4QXD9F3HT6WB");
   CHECK(s.ana.open);
   // No longer friends.
   s.ben.befriend("Ana", false);
@@ -249,7 +249,7 @@ static void with_a_scan() {
   s.ana.give(HomeStep::friends, {});
   s.run(2);
   CHECK(s.ana.open && s.ana.list.size() > 17);
-  s.ana.ask("neighbours use 0000000000000000");
+  s.ana.ask("yourbook use 0000000000000000");
   CHECK(!s.ana.open);
 }
 
@@ -272,7 +272,7 @@ static void a_box_that_leaves() {
   s.each = [&] {};
   s.ana.open = false;
   s.run(Household::silent_timeout + 2);
-  CHECK(s.ana.ask("neighbours show")[0].rfind("neighbours|1|0|", 0) == 0);
+  CHECK(s.ana.ask("yourbook show")[0].rfind("yourbook|1|0|", 0) == 0);
 }
 
 static void messages_and_calls_first() {
@@ -365,7 +365,7 @@ static void two_towers() {
   s.agree();
   s.run(65);
   CHECK(s.ana.state("Ben") == int(Neighbours::State::tower_off));
-  s.t.tower_at("Ridge").command("neighbours on");
+  s.t.tower_at("Ridge").command("yourbook on");
   s.run(65);
   CHECK(s.ana.state("Ben") == int(Neighbours::State::ready));
   s.ana.send("Ben", NeighbourStep::call, {4, 5, 6});

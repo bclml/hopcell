@@ -35,7 +35,6 @@ import 'package:hopcell/map_things.dart';
 import 'package:hopcell/map_tools.dart';
 import 'package:hopcell/tower_backup.dart';
 import 'package:hopcell/message_tools.dart';
-import 'package:hopcell/neighbours.dart';
 import 'package:hopcell/networks.dart';
 import 'package:hopcell/recovery.dart';
 import 'package:hopcell/notices.dart';
@@ -60,6 +59,7 @@ import 'package:hopcell/tools.dart';
 import 'package:hopcell/tower_tools.dart';
 import 'package:hopcell/update.dart';
 import 'package:hopcell/voice.dart';
+import 'package:hopcell/yourbook_link.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:image/image.dart' as img;
@@ -235,14 +235,14 @@ class PretendRadio extends Pipe {
     return line.startsWith('wifi ') ? ['Saved.'] : const [];
   }
 
-  /// Its neighbours, as core/src/neighbour.cpp answers.
+  /// Its neighbours, as core/src/yourbook_link.cpp answers.
   bool neighbourOn = false, neighbourBox = false;
   final neighbours = <String, (int, String)>{};
   List<String> neighbour(String line) {
-    if (line == 'neighbours show') return ['neighbours|${neighbourOn ? 1 : 0}|${neighbourBox ? 1 : 0}|${neighbourOn ? '7K2M-4QXD-9F3H-T6WB' : ''}', for (final n in neighbours.entries) 'neighbour|${n.key}|${n.value.$1}|${n.value.$2}'];
-    if (line == 'neighbours on' || line == 'neighbours off') neighbourOn = line == 'neighbours on';
-    if (line.startsWith('neighbours remove ')) neighbours.remove(line.substring(18));
-    return line.startsWith('neighbours ') ? ['Saved.'] : const [];
+    if (line == 'yourbook show') return ['yourbook|${neighbourOn ? 1 : 0}|${neighbourBox ? 1 : 0}|${neighbourOn ? '7K2M-4QXD-9F3H-T6WB' : ''}', for (final n in neighbours.entries) 'neighbour|${n.key}|${n.value.$1}|${n.value.$2}'];
+    if (line == 'yourbook on' || line == 'yourbook off') neighbourOn = line == 'yourbook on';
+    if (line.startsWith('yourbook remove ')) neighbours.remove(line.substring(18));
+    return line.startsWith('yourbook ') ? ['Saved.'] : const [];
   }
 
   List<String> role(String line) {
@@ -710,7 +710,7 @@ void main() {
       expect(radio.wifiOn, isFalse);
       expect(radio.wifiName, 'Pine Road '); // kept for the next time
     }));
-    testWidgets('neighbours', (t) => open(t, const BoxNeighboursScreen(), 'neighbours', ready: () {
+    testWidgets('YourBook link', (t) => open(t, const YourBookLinkScreen(), 'yourbook-link', ready: () {
       radio
         ..version = neighbourFirmware
         ..neighbourOn = false
@@ -4071,7 +4071,7 @@ void main() {
     });
 
     const robin = '0101010101010101010101010101010101010101010101010101010101010101', sam = '0202020202020202020202020202020202020202020202020202020202020202';
-    const saved = ['own name Barn hill', 'relay 1 use relay', 'relay 1 name Yard light', 'relay 1 mode switch', 'relay 1 closed closed', 'relay 1 allow $robin Robin', 'device relay1 4', 'device relay2 5', 'pin 482913', 'low 30', 'lora 910525 62500 7 5 20', 'channel 44', 'uplink off', 'place 51.020000 -104.030000', 'map on', 'updates off', 'follow on', 'alone off', 'neighbours on'];
+    const saved = ['own name Barn hill', 'relay 1 use relay', 'relay 1 name Yard light', 'relay 1 mode switch', 'relay 1 closed closed', 'relay 1 allow $robin Robin', 'device relay1 4', 'device relay2 5', 'pin 482913', 'low 30', 'lora 910525 62500 7 5 20', 'channel 44', 'uplink off', 'place 51.020000 -104.030000', 'map on', 'updates off', 'follow on', 'alone off', 'yourbook on'];
     test('a tower backup: what it may hold, and what it changes', () async {
       final b = TowerBackup('32' * 32, 'Barn hill', now, saved), file = await b.lock('correct horse 7');
       for (final secret in ['482913', robin, 'Barn', '51.02', 'horse']) {
